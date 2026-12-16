@@ -1,0 +1,104 @@
+INICIO CL_ALUMNO_PROCESO
+ ATRIBUTOS 
+  INICIO
+   fecha:FECHA,PRIVADO
+  FIN
+
+ METODOS
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_fecha(x:FECHA)
+  INICIO
+   fecha <-- x
+  FIN METODO set_fecha
+
+  METODO PUBLICO get_fecha:FECHA
+  INICIO
+   REGRESAR fecha
+  FIN METODO get_fecha
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO verificar_registro(matricula:CADENA):LOGICO
+  INICIO
+   VARIABLES
+    cadena_sql: CADENA
+    fila: ARREGLO
+   INICIO
+
+    cadena_sql <-- "SELECT 1 FROM ALUMNO_PROCESO WHERE ALUMNO_matricula = ? LIMIT 1"
+
+    fila <-- conectar.select(cadena_sql, [matricula])
+
+    REGRESAR NO ESTA_VACIO(fila)
+
+  FIN METODO verificar_registro
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO consultar_registro(matricula:CADENA):ARREGLO
+  INICIO
+   VARIABLES
+    cadena_sql: CADENA
+    fila: ARREGLO
+   INICIO
+
+    cadena_sql <-- "SELECT fecha, PROCESO_clave, ALUMNO_matricula, DEPENDENCIA_clave FROM ALUMNO_PROCESO WHERE ALUMNO_matricula = ? ORDER BY fecha DESC LIMIT 1"
+
+    fila <-- conectar.select(cadena_sql, [matricula])
+
+    SI fila NO ESTA VACIO ENTONCES
+     INICIO
+      REGRESAR fila
+     FIN
+    OTRO
+     INICIO
+      REGRESAR []
+     FIN
+    FIN SI
+
+  FIN METODO consultar_registro
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO registrar_proceso(clave_procs:ENTERO,clave_dep:ENTERO,matricula:CADENA)
+  INICIO
+   VARIABLES
+    cadena_sql: CADENA
+    arrData: ARREGLO
+    registrado: LOGICO
+   INICIO
+
+    cadena_sql <-- "INSERT INTO ALUMNO_PROCESO (fecha, PROCESO_clave, ALUMNO_matricula, DEPENDENCIA_clave) VALUES (?, ?, ?, ?)"
+
+    arrData <-- [
+     fecha_actual(),
+     clave_procs,
+     matricula,
+     clave_dep
+    ]
+
+    INTENTAR
+     INICIO
+      registrado <-- conectar.insert(cadena_sql, arrData)
+
+      SI registrado ENTONCES
+       INICIO
+        MOSTRAR "Registro exitoso"
+       FIN
+      OTRO
+       INICIO
+        MOSTRAR "Error: no se pudo registrar"
+       FIN
+      FIN SI
+     FIN
+
+    CAPTURAR error
+     INICIO
+      error_log(
+       "registrar_proceso: error al registrar el proceso. "
+       + error.mensaje
+      )
+     FIN
+
+  FIN METODO registrar_proceso
+
+ FIN METODOS
+
+FIN CLASE CL_ALUMNO_PROCESO

@@ -1,0 +1,77 @@
+METODO PUBLICO reg_procs
+INICIO
+
+    VARIABLES
+        v_clave_procs CADENA
+        v_clave_dep CADENA
+        v_matr CADENA
+        v_campos_completos LOGICO
+        resultadoRegistro CADENA
+        redirect_url CADENA
+
+    METODO
+        obj_alumn_procs OBJETO DE CL_ALUMNO_PROCESO
+
+    v_clave_procs <-- obtener_clave_procs
+    v_clave_dep <-- obtener_clave_dep
+    v_matr <-- obtener_matricula
+
+    v_campos_completos <-- NO (
+        v_clave_dep = "" O
+        v_clave_procs = "" O
+        v_matr = ""
+    )
+
+    SI v_campos_completos = FALSO ENTONCES
+
+        mostrar_respuesta_JSON(
+            success = FALSO,
+            codigo = "MERP02",
+            mensaje = MENSAJES["MERP02"]
+        )
+
+        RETORNAR
+
+    OTRO
+
+        v_clave_procs <-- CADENA_A_ENTERO(v_clave_procs)
+        v_clave_dep <-- CADENA_A_ENTERO(v_clave_dep)
+
+        resultadoRegistro <-- obj_alumn_procs.registrar_proceso(
+            v_clave_procs,
+            v_clave_dep,
+            v_matr
+        )
+
+        SI resultadoRegistro = "registro_exitoso" ENTONCES
+
+            redirect_url <-- construir_url_carta(
+                v_matr,
+                v_clave_procs,
+                FECHA_ACTUAL
+            )
+
+            mostrar_respuesta_JSON(
+                success = VERDADERO,
+                codigo = "MRP01",
+                mensaje = MENSAJES["MRP01"],
+                redirect_url = redirect_url
+            )
+
+            RETORNAR
+
+        OTRO
+
+            mostrar_respuesta_JSON(
+                success = FALSO,
+                codigo = "MERP04",
+                mensaje = MENSAJES["MERP04"]
+            )
+
+            RETORNAR
+
+        FIN SI
+
+    FIN SI
+
+FIN METODO PUBLICO reg_procs

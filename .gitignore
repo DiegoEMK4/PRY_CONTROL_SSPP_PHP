@@ -1,0 +1,26 @@
+
+# Configuración sensible y variables de entorno
+.env
+.env.*
+!.env.example
+
+# Archivos temporales
+*.log
+*.tmp
+*.bak
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archivos temporales de editores
+.vscode/
+.idea/
+
+# Dependencias locales, si existen
+/vendor/
+ 
+*.pdf 
+sql/ 
+Config/

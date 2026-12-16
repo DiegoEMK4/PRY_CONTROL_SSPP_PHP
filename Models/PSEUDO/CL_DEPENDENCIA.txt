@@ -1,0 +1,104 @@
+INICIO CL_DEPENDENCIA
+ ATRIBUTOS
+  INICIO
+   clave:ENTERO,PRIVADO
+   nombre:CADENA,PRIVADO
+   direccion:CADENA,PRIVADO
+   titular:CADENA,PRIVADO
+  FIN
+
+ METODOS
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_clave(x:ENTERO)
+  INICIO
+   clave <-- x
+  FIN METODO set_clave
+
+  METODO PUBLICO get_clave:ENTERO
+  INICIO
+   REGRESAR clave
+  FIN METODO get_clave
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_nombre(x:CADENA)
+  INICIO
+   nombre <-- x
+  FIN METODO set_nombre
+
+  METODO PUBLICO get_nombre:CADENA
+  INICIO
+   REGRESAR nombre
+  FIN METODO get_nombre
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_direccion(x:CADENA)
+  INICIO
+   direccion <-- x
+  FIN METODO set_direccion
+
+  METODO PUBLICO get_direccion:CADENA
+  INICIO
+   REGRESAR direccion
+  FIN METODO get_direccion
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_titular(x:CADENA)
+  INICIO
+   titular <-- x
+  FIN METODO set_titular
+
+  METODO PUBLICO get_titular:CADENA
+  INICIO
+   REGRESAR titular
+  FIN METODO get_titular
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO consultar_dep:ARREGLO
+  INICIO
+   VARIABLES
+    cadena_sql: CADENA
+   INICIO
+
+    cadena_sql <--
+     "SELECT clave, nombre, direccion, titular FROM DEPENDENCIA ORDER BY nombre ASC"
+
+    REGRESAR conectar.select_all(cadena_sql)
+
+  FIN METODO consultar_dep
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO busc_dep_esp(fecha:FECHA,clave_procs:ENTERO,matricula:CADENA):ARREGLO
+  INICIO
+   VARIABLES
+    cadena_sql: CADENA
+    fila: ARREGLO
+   INICIO
+
+    cadena_sql <--
+     "SELECT d.clave, d.nombre, d.direccion, d.titular, p.nombre AS nombre_proceso, ap.fecha AS fecha_proceso FROM ALUMNO_PROCESO AS ap INNER JOIN DEPENDENCIA AS d ON d.clave = ap.DEPENDENCIA_clave INNER JOIN PROCESO AS p ON p.clave = ap.PROCESO_clave WHERE ap.ALUMNO_matricula = ? AND ap.PROCESO_clave = ? AND ap.fecha = ?"
+
+    fila <--
+     conectar.select(
+      cadena_sql,
+      [
+       matricula,
+       clave_procs,
+       fecha.formato('Y-m-d')
+      ]
+     )
+
+    SI fila NO ESTA VACIO ENTONCES
+     INICIO
+      REGRESAR fila
+     FIN
+    OTRO
+     INICIO
+      REGRESAR []
+     FIN
+    FIN SI
+
+  FIN METODO busc_dep_esp
+
+ FIN METODOS
+
+FIN CLASE CL_DEPENDENCIA

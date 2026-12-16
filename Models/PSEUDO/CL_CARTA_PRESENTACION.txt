@@ -1,0 +1,357 @@
+INICIO CL_CARTA_PRESENTACION
+ ATRIBUTOS
+  INICIO
+   fecha_emision:FECHA,PRIVADO
+   destinatario:CADENA,PRIVADO
+  FIN
+
+ METODOS
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_fecha_emision(x:FECHA)
+  INICIO
+   fecha_emision <-- x
+  FIN METODO set_fecha_emision
+
+  METODO PUBLICO get_fecha_emision:FECHA
+  INICIO
+   REGRESAR fecha_emision
+  FIN METODO get_fecha_emision
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_destinatario(x:CADENA)
+  INICIO
+   destinatario <-- trim(x)
+  FIN METODO set_destinatario
+
+  METODO PUBLICO get_destinatario:CADENA
+  INICIO
+   REGRESAR destinatario
+  FIN METODO get_destinatario
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO generarcarta(datosCarta:ARREGLO):ARREGLO
+  INICIO
+   VARIABLES
+    matricula: CADENA
+    claveProceso: ENTERO
+    fechaProceso: FECHA
+    fechaProcesoTexto: CADENA
+    fechaEmisionBD: CADENA
+    fechaEmisionTexto: CADENA
+    nombreProceso: CADENA
+    nombreDependencia: CADENA
+    direccionDependencia: CADENA
+    nombreProcesoMinusculas: CADENA
+    siglasProceso: CADENA
+    matriculaSegura: CADENA
+    nombreCarpeta: CADENA
+    nombreArchivo: CADENA
+    rutaRelativaArchivo: CADENA
+    rutaCompletaArchivo: CADENA
+    rutaPublica: CADENA
+    cartaExistente: ARREGLO
+    nuevoRegistro: LOGICO
+    registrada: LOGICO
+    pdf: OBJETO
+   INICIO
+
+    SI datosCarta ESTA VACIO ENTONCES
+     INICIO
+      REGRESAR [
+       'success' <- FALSO,
+       'codigo'  <- 'MECG04',
+       'mensaje' <- MENSAJES['MECG04']
+      ]
+     FIN
+    FIN SI
+
+    matricula <-- datosCarta['matricula'] ?? ''
+
+    claveProceso <-- ENTERO(
+     datosCarta['clave_proceso'] ?? 0
+    )
+
+    fechaProceso <-- datosCarta['fecha_proceso'] ?? NULO
+
+    SI matricula = '' O
+       claveProceso <= 0 O
+       fechaProceso NO ES FECHA
+    ENTONCES
+     INICIO
+      REGRESAR [
+       'success' <- FALSO,
+       'codigo'  <- 'MECG01',
+       'mensaje' <- MENSAJES['MECG01']
+      ]
+     FIN
+    FIN SI
+
+    set_fecha_emision(
+     nueva_fecha_actual()
+    )
+
+    set_destinatario(
+     datosCarta['titular'] ?? ''
+    )
+
+    SI destinatario = '' ENTONCES
+     INICIO
+      REGRESAR [
+       'success' <- FALSO,
+       'codigo'  <- 'MECG05',
+       'mensaje' <- MENSAJES['MECG05']
+      ]
+     FIN
+    FIN SI
+
+    SI longitud(destinatario,'UTF-8') > 39 ENTONCES
+     INICIO
+      REGRESAR [
+       'success' <- FALSO,
+       'codigo'  <- 'MECG06',
+       'mensaje' <- MENSAJES['MECG06']
+      ]
+     FIN
+    FIN SI
+
+    fechaProcesoTexto <--
+     fechaProceso.formato('Y-m-d')
+
+    fechaEmisionBD <--
+     fecha_emision.formato('Y-m-d')
+
+    fechaEmisionTexto <--
+     fecha_emision.formato('d/m/Y')
+
+    nombreProceso <--
+     datosCarta['nombre_proceso'] ?? ''
+
+    nombreDependencia <--
+     datosCarta['nombre_dependencia'] ?? ''
+
+    direccionDependencia <--
+     datosCarta['direccion_dependencia'] ?? ''
+
+    nombreProcesoMinusculas <--
+     convertir_minusculas(
+      nombreProceso,
+      'UTF-8'
+     )
+
+    SI contiene(
+        nombreProcesoMinusculas,
+        'servicio social'
+       )
+    ENTONCES
+     INICIO
+      siglasProceso <-- 'SS'
+     FIN
+    OTRO SI
+       contiene(
+        nombreProcesoMinusculas,
+        'practica profesional'
+       )
+       O
+       contiene(
+        nombreProcesoMinusculas,
+        'práctica profesional'
+       )
+    ENTONCES
+     INICIO
+      siglasProceso <-- 'PP'
+     FIN
+    OTRO
+     INICIO
+      siglasProceso <-- 'GEN'
+     FIN
+    FIN SI
+
+    matriculaSegura <--
+     reemplazar_expresion_regular(
+      '/[^A-Za-z0-9_-]/',
+      '',
+      matricula
+     )
+
+    SI matriculaSegura = '' ENTONCES
+     INICIO
+      REGRESAR [
+       'success' <- FALSO,
+       'codigo'  <- 'MECG01',
+       'mensaje' <- MENSAJES['MECG01']
+      ]
+     FIN
+    FIN SI
+
+    nombreCarpeta <--
+     matriculaSegura + '_' +
+     claveProceso + '_' +
+     fechaProcesoTexto
+
+    nombreArchivo <--
+     'carta_presentacion_' +
+     nombreCarpeta +
+     '.pdf'
+
+    rutaRelativaArchivo <--
+     siglasProceso + '/' +
+     EST_INICIO + '/' +
+     'Carta_Compromiso/' +
+     nombreCarpeta + '/' +
+     nombreArchivo
+
+    rutaCompletaArchivo <--
+     DOCUMENTOS_PATH +
+     reemplazar(
+      '/',
+      DIRECTORY_SEPARATOR,
+      rutaRelativaArchivo
+     )
+
+    rutaPublica <--
+     base_url() +
+     '/Documentos/' +
+     rutaRelativaArchivo
+
+    cadena_sql <--
+     "SELECT fecha_emision FROM CARTA_PRESENTACION WHERE ALUMNO_PROCESO_ALUMNO_matricula = ? AND ALUMNO_PROCESO_PROCESO_clave = ? AND ALUMNO_PROCESO_fecha = ? LIMIT 1"
+
+    cartaExistente <--
+     conectar.select(
+      cadena_sql,
+      [
+       matricula,
+       claveProceso,
+       fechaProcesoTexto
+      ]
+     )
+
+    SI cartaExistente NO ESTA VACIO Y
+       ES_ARCHIVO(rutaCompletaArchivo)
+    ENTONCES
+     INICIO
+      REGRESAR [
+       'success'      <- VERDADERO,
+       'mensaje'      <- MENSAJES['MCG02'],
+       'ruta_publica' <- rutaPublica
+      ]
+     FIN
+    FIN SI
+
+    nuevoRegistro <--
+     ESTA_VACIO(cartaExistente)
+
+    SI nuevoRegistro ENTONCES
+     INICIO
+
+      INTENTAR
+       INICIO
+
+        cadena_sql <--
+         "INSERT INTO CARTA_PRESENTACION (fecha_emision, destinatario, ALUMNO_PROCESO_ALUMNO_matricula, ALUMNO_PROCESO_PROCESO_clave, ALUMNO_PROCESO_fecha) VALUES (?, ?, ?, ?, ?)"
+
+        registrada <--
+         conectar.insert(
+          cadena_sql,
+          [
+           fechaEmisionBD,
+           destinatario,
+           matricula,
+           claveProceso,
+           fechaProcesoTexto
+          ]
+         )
+
+       FIN
+
+      CAPTURAR error
+       INICIO
+
+        error_log(
+         "CL_CARTA_PRESENTACION::generarcarta: " +
+         error.mensaje
+        )
+
+        REGRESAR [
+         'success' <- FALSO,
+         'codigo'  <- 'MECG07',
+         'mensaje' <- MENSAJES['MECG07']
+        ]
+
+       FIN
+
+      SI registrada = FALSO ENTONCES
+       INICIO
+        REGRESAR [
+         'success' <- FALSO,
+         'codigo'  <- 'MECG07',
+         'mensaje' <- MENSAJES['MECG07']
+        ]
+       FIN
+      FIN SI
+
+     FIN
+    FIN SI
+
+    pdf <--
+     CartaPresentacionPDF.construir(
+      fechaEmisionTexto,
+      destinatario,
+      nombreDependencia,
+      direccionDependencia,
+      nombreProceso,
+      matricula,
+      [
+       'nombre' <-
+        datosCarta['nombre_alumno'] ?? '',
+
+       'primer_apellido' <-
+        datosCarta['primer_apellido'] ?? '',
+
+       'segundo_apellido' <-
+        datosCarta['segundo_apellido'] ?? '',
+
+       'licenciatura' <-
+        datosCarta['licenciatura'] ?? ''
+      ]
+     )
+
+    SI pdf.guardar(rutaCompletaArchivo) = FALSO ENTONCES
+     INICIO
+
+      SI nuevoRegistro ENTONCES
+       INICIO
+
+        cadena_sql <--
+         "DELETE FROM CARTA_PRESENTACION WHERE fecha_emision = ?"
+
+        conectar.delete(
+         cadena_sql,
+         [
+          fechaEmisionBD
+         ]
+        )
+
+       FIN
+      FIN SI
+
+      REGRESAR [
+       'success' <- FALSO,
+       'codigo'  <- 'MECG08',
+       'mensaje' <- MENSAJES['MECG08']
+      ]
+
+     FIN
+    FIN SI
+
+    REGRESAR [
+     'success'      <- VERDADERO,
+     'mensaje'      <- MENSAJES['MCG01'],
+     'ruta_publica' <- rutaPublica
+    ]
+
+  FIN METODO generarcarta
+
+ FIN METODOS
+
+FIN CLASE CL_CARTA_PRESENTACION

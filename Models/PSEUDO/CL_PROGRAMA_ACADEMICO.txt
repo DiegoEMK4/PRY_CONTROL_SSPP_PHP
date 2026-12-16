@@ -1,0 +1,32 @@
+INICIO CL_PROGRAMA_ACADEMICO
+ ATRIBUTOS 
+  INICIO
+   clave:ENTERO,PRIVADO
+   nombre:CADENA,PRIVADO
+  FIN
+
+  METODOS
+  /////////////////////////////////////////////////////
+   METODO PUBLICO set_clave(x:ENTERO)
+   INICIO
+   x<-clave
+   FIN METODO PUBLICO set_clave
+   
+   METODO PUBLICO get_clave:ENTERO
+   INICIO
+   REGRESAR clave
+   FIN METODO get_clave
+  //////////////////////////////////////////////////////
+   METODO PUBLICO set_nombre(x:CADENA)
+   INICIO
+   x<-nombre
+   FIN METODO set_nombre
+
+   METODO PUBLICO get_nombre:CADENA
+   INICIO
+   REGRESAR nombre
+   FIN METODO get_nombre
+
+FIN METODOS 
+
+FIN CLASE CL_PROGRAMA_ACADEMICO

@@ -1,0 +1,72 @@
+INICIO CL_ALUMNO
+ ATRIBUTOS 
+  INICIO
+   matricula:CADENA,PRIVADO
+  FIN
+
+ METODOS
+ /////////////////////////////////////////////////////
+  METODO PUBLICO set_matricula(x:CADENA)
+  INICIO
+   matricula <-- x
+  FIN METODO set_matricula
+
+  METODO PUBLICO get_matricula:CADENA
+  INICIO
+   REGRESAR matricula
+  FIN METODO get_matricula
+
+ /////////////////////////////////////////////////////
+  METODO PUBLICO consultar_matr:ARREGLO
+  INICIO
+   VARIABLES 
+    cadena_sql: CADENA
+    fila: ARREGLO
+    datos: ARREGLO
+   INICIO
+
+    cadena_sql <-- "SELECT matricula, nombre, primer_apellido, segundo_apellido, periodo, promedio, licenciatura, entidad, colonia_localidad, direccion_calle, municipio, cp, telefono_padre_tutor, telefono_celular, correo_institucional, clave_dep FROM alumno WHERE matricula = ?"
+
+    fila <-- conectar.select(cadena_sql, [matricula])
+
+    SI fila NO ESTA VACIO ENTONCES
+     INICIO
+
+      datos <-- [
+       'matricula'              <- fila['matricula'],
+       'nombre'                 <- fila['nombre'],
+       'primer_apellido'        <- fila['primer_apellido'],
+       'segundo_apellido'       <- fila['segundo_apellido'] ?? '',
+       'periodo'                <- fila['periodo'] ?? '',
+       'promedio'               <- fila['promedio'] ?? '',
+       'licenciatura'           <- fila['licenciatura'],
+       'entidad'                <- fila['entidad'] ?? '',
+       'colonia_localidad'      <- fila['colonia_localidad'] ?? '',
+       'direccion_calle'        <- fila['direccion_calle'] ?? '',
+       'municipio'              <- fila['municipio'] ?? '',
+       'cp'                     <- fila['cp'] ?? '',
+       'telefono_padre_tutor'   <- fila['telefono_padre_tutor'] ?? '',
+       'telefono_celular'       <- fila['telefono_celular'] ?? '',
+       'correo_institucional'   <- fila['correo_institucional'] ?? ''
+      ]
+
+      REGRESAR [
+       'encontrado' <- VERDADERO,
+       'datos'      <- datos,
+       'clave_prog' <- fila['clave_dep'] ?? NULO
+      ]
+
+     FIN
+    FIN SI
+
+    REGRESAR [
+     'encontrado' <- FALSO,
+     'datos'      <- [],
+     'clave_prog' <- NULO
+    ]
+
+  FIN METODO consultar_matr
+
+ FIN METODOS
+
+FIN CLASE CL_ALUMNO

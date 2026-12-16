@@ -1,0 +1,41 @@
+INICIO CL_PROCESO
+ ATRIBUTOS 
+  INICIO
+   clave:ENTERO,PRIVADO
+   nombre:CADENA,PRIVADO
+  FIN
+
+  METODOS
+  /////////////////////////////////////////////////////
+   METODO PUBLICO set_clave(x:ENTERO)
+   INICIO
+   x<-clave
+   FIN METODO PUBLICO set_clave
+   
+   METODO PUBLICO get_clave:ENTERO
+   INICIO
+   REGRESAR clave
+   FIN METODO get_clave
+  //////////////////////////////////////////////////////
+   METODO PUBLICO set_nombre(x:CADENA)
+   INICIO
+   x<-nombre
+   FIN METODO set_nombre
+
+   METODO PUBLICO get_nombre:CADENA
+   INICIO
+   REGRESAR nombre
+   FIN METODO get_nombre
+  //////////////////////////////////////////////////////
+   METODO PUBLICO consultar_procs
+   INICIO
+   VARIABLES 
+     cadena_sql: CADENA
+   INICIO
+    cadena_sql <-- "SELECT clave, nombre FROM PROCESO ORDER BY nombre ASC"
+    REGRESAR conectar.select_all(cadena_sql)
+   FIN METODO consultar_procs
+
+FIN METODOS 
+
+FIN CLASE CL_PROCESO

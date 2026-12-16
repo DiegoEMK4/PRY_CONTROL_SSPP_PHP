@@ -1,0 +1,136 @@
+METODO PUBLICO gen_carta
+INICIO
+
+    VARIABLES
+        v_matr CADENA
+        v_clave_procs CADENA
+        v_fecha CADENA
+        fechaProceso FECHA
+        datos_alumn ARREGLO
+        datos_dep ARREGLO
+        datos_carta ARREGLO
+        resultadoCarta ARREGLO
+
+    METODO
+        obj_alumn OBJETO DE CL_ALUMNO
+        obj_dep OBJETO DE CL_DEPENDENCIA
+        obj_carta_presentacion OBJETO DE CL_CARTA_PRESENTACION
+
+    v_matr <-- obtener_matricula
+    v_clave_procs <-- obtener_clave_procs
+    v_fecha <-- obtener_fecha
+
+    fechaProceso <-- CADENA_A_FECHA(v_fecha)
+
+    SI v_matr = "" O
+       v_clave_procs = "" O
+       fechaProceso = "" O
+       FORMATO_FECHA(fechaProceso) <> v_fecha ENTONCES
+
+        mostrar_respuesta_JSON(
+            success = FALSO,
+            codigo = "MECG01",
+            mensaje = MENSAJES["MECG01"]
+        )
+
+        RETORNAR
+
+    FIN SI
+
+
+    v_clave_procs <-- CADENA_A_ENTERO(v_clave_procs)
+
+    obj_alumn.set_matricula(v_matr)
+
+    datos_alumn <-- obj_alumn.consultar_matr
+
+    SI datos_alumn["encontrado"] = FALSO ENTONCES
+
+        mostrar_respuesta_JSON(
+            success = FALSO,
+            codigo = "MECG02",
+            mensaje = MENSAJES["MECG02"]
+        )
+
+        RETORNAR
+
+    FIN SI
+
+
+    datos_dep <-- obj_dep.busc_dep_esp(
+        fechaProceso,
+        v_clave_procs,
+        v_matr
+    )
+
+    SI datos_dep ESTA VACIO ENTONCES
+
+        mostrar_respuesta_JSON(
+            success = FALSO,
+            codigo = "MECG03",
+            mensaje = MENSAJES["MECG03"]
+        )
+
+        RETORNAR
+
+    FIN SI
+
+
+    datos_carta["matricula"] <-- v_matr
+
+    datos_carta["clave_proceso"] <-- v_clave_procs
+
+    datos_carta["fecha_proceso"] <-- fechaProceso
+
+    datos_carta["nombre_alumno"] <--
+        datos_alumn["datos"]["nombre"]
+
+    datos_carta["primer_apellido"] <--
+        datos_alumn["datos"]["primer_apellido"]
+
+    datos_carta["segundo_apellido"] <--
+        datos_alumn["datos"]["segundo_apellido"]
+
+    datos_carta["licenciatura"] <--
+        datos_alumn["datos"]["licenciatura"]
+
+    datos_carta["nombre_proceso"] <--
+        datos_dep["nombre_proceso"]
+
+    datos_carta["nombre_dependencia"] <--
+        datos_dep["nombre"]
+
+    datos_carta["titular"] <--
+        datos_dep["titular"]
+
+    datos_carta["direccion_dependencia"] <--
+        datos_dep["direccion"]
+
+
+    resultadoCarta <--
+        obj_carta_presentacion.generarcarta(datos_carta)
+
+
+    SI resultadoCarta["success"] = FALSO ENTONCES
+
+        mostrar_respuesta_JSON(
+            success = FALSO,
+            codigo = resultadoCarta["codigo"],
+            mensaje = resultadoCarta["mensaje"]
+        )
+
+        RETORNAR
+
+    FIN SI
+
+
+    mostrar_respuesta_JSON(
+        success = VERDADERO,
+        codigo = "MCG01",
+        mensaje = resultadoCarta["mensaje"],
+        pdf_url = resultadoCarta["ruta_publica"]
+    )
+
+    RETORNAR
+
+FIN METODO PUBLICO gen_carta

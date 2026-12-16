@@ -1,0 +1,110 @@
+METODO PUBLICO busc_matr
+INICIO
+
+    VARIABLES
+        v_matr CADENA
+        v_busc_matr LOGICO
+        resultado ARREGLO
+        datos_alumno ARREGLO
+        registroExistente ARREGLO
+        verificacion LOGICO
+        v_lista_dep ARREGLO
+        v_lista_procs ARREGLO
+        redirect_url CADENA
+
+    METODO
+        obj_alumn OBJETO DE CL_ALUMNO
+        obj_alumn_procs OBJETO DE CL_ALUMNO_PROCESO
+        obj_dep OBJETO DE CL_DEPENDENCIA
+        obj_procs OBJETO DE CL_PROCESO
+
+    v_matr <-- obtener_matricula
+
+    SI v_matr = "" ENTONCES
+
+        mostrar_respuesta_JSON(
+            success = FALSO,
+            codigo = "MEMB00",
+            mensaje = MENSAJES["MEMB00"]
+        )
+
+        RETORNAR
+
+    OTRO
+
+        obj_alumn.set_matricula(v_matr)
+
+        resultado <-- obj_alumn.consultar_matr
+
+        v_busc_matr <-- resultado["encontrado"]
+        datos_alumno <-- resultado["datos"]
+
+        registroExistente <-- obj_alumn_procs.consultar_registro(v_matr)
+
+        SI registroExistente NO ESTA VACIO ENTONCES
+
+            redirect_url <-- construir_url_carta(
+                registroExistente["ALUMNO_matricula"],
+                registroExistente["PROCESO_clave"],
+                registroExistente["fecha"]
+            )
+
+            mostrar_respuesta_JSON(
+                success = VERDADERO,
+                codigo = "MEMB02",
+                mensaje = MENSAJES["MEMB02"],
+                registro_existente = VERDADERO,
+                redirect_url = redirect_url
+            )
+
+            RETORNAR
+
+        FIN SI
+
+
+        SI v_busc_matr = FALSO ENTONCES
+
+            mostrar_respuesta_JSON(
+                success = FALSO,
+                codigo = "MEMB01",
+                mensaje = MENSAJES["MEMB01"]
+            )
+
+            RETORNAR
+
+        OTRO
+
+            verificacion <-- obj_alumn_procs.verificar_registro(v_matr)
+
+            SI verificacion = VERDADERO ENTONCES
+
+                mostrar_respuesta_JSON(
+                    success = FALSO,
+                    codigo = "MEMB02",
+                    mensaje = MENSAJES["MEMB02"]
+                )
+
+                RETORNAR
+
+            OTRO
+
+                v_lista_dep <-- obj_dep.consultar_dep
+
+                v_lista_procs <-- obj_procs.consultar_procs
+
+                mostrar_respuesta_JSON(
+                    success = VERDADERO,
+                    datos_alumno = datos_alumno,
+                    dependencias = v_lista_dep,
+                    procesos = v_lista_procs
+                )
+
+                RETORNAR
+
+            FIN SI
+
+        FIN SI
+
+    FIN SI
+
+FIN METODO PUBLICO busc_matr
