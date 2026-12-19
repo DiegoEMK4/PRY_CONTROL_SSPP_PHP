@@ -1,0 +1,33 @@
+
+name: PHP Continuous Integration
+
+on:
+  push:
+    branches:
+      - develop
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate PHP Code
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+
+      - name: Validate PHP syntax
+        run: |
+          find Controllers Models Libraries Helpers Views -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
+          php -l index.php

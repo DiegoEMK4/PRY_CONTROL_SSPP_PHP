@@ -1,0 +1,31 @@
+
+name: Deploy PHP Application
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Ubuntu
+    runs-on: [self-hosted, Linux, X64]
+
+    steps:
+      - name: Update application
+        run: |
+          cd /var/www/PRY_CONTROL_SSPP_PHP
+          git pull --ff-only origin main
+
+      - name: Validate PHP syntax
+        run: |
+          cd /var/www/PRY_CONTROL_SSPP_PHP
+          find Controllers Models Libraries Helpers Views -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
+          php -l index.php
